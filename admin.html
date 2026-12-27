@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จัดการร้านและผลคะแนน</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><img src="logo.jpg" alt="ตลาดซอย 17"><h1>จัดการร้านและผลคะแนน</h1></header>
+<form id="login" hidden><input id="email" type="email" placeholder="อีเมล" required><input id="pass" type="password" placeholder="รหัสผ่าน" required><button>เข้าสู่ระบบ</button></form>
+<div id="app" hidden><nav><a href="admin.html">แอดมิน</a><a href="judge.html">กรรมการ</a><a href="reset.html">Reset คะแนน</a><button id="logout" class="ghost">ออกจากระบบ</button></nav><form id="add"><input id="name" maxlength="60" placeholder="ชื่อร้านค้า" required><button>เพิ่มร้าน</button></form>
+<p id="count" style="margin-bottom:8px"></p>
+<div class="scroll"><table><thead><tr><th>อันดับ</th><th>ร้าน</th><th>ลูกค้า/แม่ค้า</th><th>กรรมการ</th><th>รวม</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p style="margin-top:12px"><button id="csv">ดาวน์โหลดผล (CSV)</button></p></div>
+</main><div id="msg" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+let list = [], started;
+async function load() {
+  const {data, error} = await db.from('scores').select().order('total', {ascending: false}).order('id');
+  if (error) return toast('โหลดคะแนนไม่สำเร็จ');
+  list = data;
+  $('#count').textContent = `ร้านค้า ${data.length}/40 ร้าน`;
+  $('#add button').disabled = data.length >= 40;
+  let rank = 0;
+  $('#rows').replaceChildren(...data.map((s, i) => {
+    if (!i || s.total !== data[i-1].total) rank = i + 1;
+    const tr = el('tr'), del = el('button', 'ลบ', 'red'), td = el('td');
+    del.onclick = async () => {
+      if (!await ask(`ลบร้าน “${s.name}” และคะแนนทั้งหมดของร้านนี้?`)) return;
+      const {error} = await db.from('shops').delete().eq('id', s.id);
+      toast(error ? 'ลบไม่สำเร็จ' : 'ลบร้านแล้ว'); load();
+    };
+    td.append(del);
+    tr.append(...[rank, s.name, s.public_points, s.judge_points, s.total].map(v => el('td', v)), td);
+    return tr;
+  }));
+}
+$('#add').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('#name').value.trim();
+  if (!name) return;
+  const {error} = await db.from('shops').insert({name});
+  if (error) return toast(error.code === '23505' ? 'มีชื่อร้านนี้แล้ว' : error.message);
+  $('#name').value = ''; toast('เพิ่มร้านแล้ว'); load();
+};
+$('#csv').onclick = () => {
+  const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const text = [['ร้าน','ลูกค้า/แม่ค้า','กรรมการ','รวม'], ...list.map(s => [s.name, s.public_points, s.judge_points, s.total])].map(r => r.map(q).join(',')).join('\n');
+  const a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], {type: 'text/csv'})); a.download = 'xmas-vote.csv'; a.click();
+};
+requireStaff(['admin'], () => { if (started) return; started = true; load(); setInterval(load, 5000); });
+</script></body></html>

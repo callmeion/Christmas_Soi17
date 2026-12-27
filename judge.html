@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คะแนนพิเศษจากกรรมการ ⭐</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><img src="logo.jpg" alt="ตลาดซอย 17"><h1>คะแนนพิเศษจากกรรมการ ⭐</h1></header>
+<form id="login" hidden><input id="email" type="email" placeholder="อีเมล" required><input id="pass" type="password" placeholder="รหัสผ่าน" required><button>เข้าสู่ระบบ</button></form>
+<div id="app" hidden><nav><a href="admin.html">แอดมิน</a><a href="judge.html">กรรมการ</a><a href="reset.html">Reset คะแนน</a><button id="logout" class="ghost">ออกจากระบบ</button></nav><p style="margin-bottom:16px">แตะร้านเพื่อให้ครั้งละ 5 คะแนน</p><div id="shops" class="grid judge-grid"></div></div>
+</main><div id="msg" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+let started; requireStaff(['judge','admin'], () => { if (!started) voting('judge', 5); started = true; });
+</script></body></html>
